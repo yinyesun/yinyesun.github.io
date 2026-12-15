@@ -1,9 +1,15 @@
-const pages = [...document.querySelectorAll('.design-page')];
-const projectArt = document.querySelector('#project-art');
-const detailImage = document.querySelector('#detail-image');
-const videoDialog = document.querySelector('.video-dialog');
-const videoPlayer = document.querySelector('#video-player');
-const videoTitle = document.querySelector('#video-title');
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const small = matchMedia('(max-width: 700px)');
+const pages = $$('.design-page');
+const nav = $('.site-nav');
+const home = $('.about-art');
+const deck = $('.deck');
+const bodyArt = $('#project-art');
+const projectBody = $('.project-body');
+const videoDialog = $('.video-dialog');
+const videoPlayer = $('#video-player');
 
 const projects = [
   { title: 'KlingQ', image: 'assets/figma/project-01-klingq.png' },
@@ -31,172 +37,358 @@ const honors = {
     '全国三维数字化创新设计大赛人居设计大赛省一等奖',
   ],
   school: [
-    '2024-2025江南大学校二等等奖学金', '2020-2021桂林理工大学校一等奖学金', '2021-2022桂林理工大学校二等奖学金',
+    '2024-2025江南大学校二等奖学金', '2020-2021桂林理工大学校一等奖学金', '2021-2022桂林理工大学校二等奖学金',
     '2022-2023桂林理工大学校二等奖学金', '2021-2022桂林理工大学校优秀学生干部', '2022-2023桂林理工大学校优秀共青团员',
     '2020-2021桂林理工大学校社会实践活动先进个人', '2021-2022桂林理工大学校社会工作先进个人', '2023-2024桂林理工大学校优秀毕设',
   ],
   student: ['2021-2022校全媒体中心校报部部长', '2022-2023学院第二党支部材料负责人', '2023-2024学院第二党支部组织委员'],
 };
 
-let currentProject = 0;
-let currentHonor = 'competition';
-let honorStart = 0;
-let projectTimer;
-let honorTimer;
+const wrap = (index, count) => (index % count + count) % count;
+const number = index => String(index + 1).padStart(2,'0');
+const behavior = () => reduce.matches ? 'instant' : 'smooth';
 
+function enter(element, x = 0, y = 16, delay = 0) {
+  if (reduce.matches || !element?.animate) return;
+  element.getAnimations().filter(a => a.id === 'enter').forEach(a => a.cancel());
+  element.animate([
+    { opacity: .18, translate: x + 'px ' + y + 'px' },
+    { opacity: 1, translate: '0 0' }
+  ], { id: 'enter', duration: 440, delay, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
+// Keep the three artboards at the same scale and move the navigation independently.
+let page = 'about';
+let homeOrigin = null;
+let homeScroll = 0;
 function showPage(name) {
-  pages.forEach((page) => page.classList.toggle('is-active', page.dataset.page === name));
-  window.scrollTo({ top: 0, behavior: 'instant' });
-  if (name === 'projects') startProjectAutoplay();
-  else clearInterval(projectTimer);
-}
-
-function selectProject(index, animate = true) {
-  currentProject = (index + projects.length) % projects.length;
-  const project = projects[currentProject];
-  if (animate) projectArt.classList.add('is-changing');
-  window.setTimeout(() => {
-    projectArt.src = project.image;
-    projectArt.alt = `${project.title} 项目预览`;
-    projectArt.classList.remove('is-changing');
-  }, animate ? 180 : 0);
-}
-
-function openProject(index = currentProject) {
-  currentProject = index;
-  const project = projects[index];
-  detailImage.src = project.image;
-  detailImage.alt = `${project.title} 项目详情`;
-  showPage('detail');
-}
-
-function startProjectAutoplay() {
-  clearInterval(projectTimer);
-  projectTimer = window.setInterval(() => selectProject(currentProject + 1), 5200);
-}
-
-document.addEventListener('click', (event) => {
-  const go = event.target.closest('[data-go]');
-  if (go) showPage(go.dataset.go);
-  const project = event.target.closest('[data-project]');
-  if (project) openProject(Number(project.dataset.project));
-  const videoButton = event.target.closest('[data-video]');
-  if (videoButton) openVideo(videoButton.dataset.video);
-  const projectSelect = event.target.closest('[data-project-select]');
-  if (projectSelect) {
-    selectProject(Number(projectSelect.dataset.projectSelect));
-    startProjectAutoplay();
+  const direction = pages.findIndex(p => p.dataset.page === name) - pages.findIndex(p => p.dataset.page === page);
+  if (name === 'projects' && !deck.children.length) setupProjects();
+  page = name;
+  for (const section of pages) {
+    const active = section.dataset.page === page;
+    section.classList.toggle('is-active', active);
+    if (active && direction) enter(section, Math.sign(direction) * 34, 0);
   }
+  [...nav.children].forEach((button, index) => {
+    if (button.dataset.go === page) {
+      button.setAttribute('aria-current', 'page');
+      nav.style.setProperty('--index', index);
+    } else button.removeAttribute('aria-current');
+  });
+  window.scrollTo({ top: 0, behavior: direction ? 'instant' : behavior() });
+  syncScroll();
+}
+
+const returnButton = $('.return-control');
+const progress = $('.progress');
+function syncScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const fraction = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+  progress.style.transform = 'scaleX(' + fraction + ')';
+  returnButton.hidden = page === 'about' || (!homeOrigin && scrollY < Math.min(340, innerWidth * .5));
+}
+window.addEventListener('scroll', syncScroll, { passive: true });
+window.addEventListener('resize', syncScroll);
+returnButton.onclick = () => {
+  if (homeOrigin) {
+    const target = homeOrigin;
+    homeOrigin = null;
+    showPage('about');
+    window.scrollTo({ top: homeScroll, behavior: 'instant' });
+    target.focus({ preventScroll: true });
+  } else window.scrollTo({ top: 0, behavior: behavior() });
+};
+$('.welcome').onclick = () => window.scrollTo({ top: nav.parentElement.clientWidth * 1.14, behavior: behavior() });
+$('.back-to-top').onclick = () => window.scrollTo({ top: 0, behavior: behavior() });
+$$('[data-go]').forEach(button => button.onclick = () => {
+  homeOrigin = null;
+  returnButton.textContent = '↑ 回到顶部';
+  showPage(button.dataset.go);
 });
 
-document.querySelector('.project-prev').addEventListener('click', () => { selectProject(currentProject - 1); startProjectAutoplay(); });
-document.querySelector('.project-next').addEventListener('click', () => { selectProject(currentProject + 1); startProjectAutoplay(); });
-document.querySelector('.detail-back').addEventListener('click', () => showPage('projects'));
-document.querySelector('.detail-prev').addEventListener('click', () => openProject((currentProject - 1 + projects.length) % projects.length));
-document.querySelector('.detail-next').addEventListener('click', () => openProject((currentProject + 1) % projects.length));
+// Use the existing Figma groups, so the lettering and surface lift together.
+let boundDocument;
+function bindArtwork() {
+  const doc = home.contentDocument;
+  if (!doc?.documentElement || doc.documentElement.localName !== 'svg') {
+    // Local file previews can disallow access to the embedded SVG document.
+    const fallback = home.querySelector('img');
+    if (fallback) {
+      fallback.classList.add('about-art');
+      home.replaceWith(fallback);
+    }
+    return;
+  }
+  if (boundDocument === doc) return;
+  boundDocument = doc;
+  const root = doc.documentElement;
+  root.setAttribute('width', '100%');
+  root.setAttribute('height', '100%');
+  const style = doc.createElementNS(root.namespaceURI, 'style');
+  style.textContent = `
+    .lift { transition: translate .36s cubic-bezier(.2,.8,.2,1), scale .36s, rotate .36s; }
+    .lift.active { translate: 0 -22px; scale: 1.035; rotate: var(--straighten); animation-play-state: paused !important; }
+    @media(prefers-reduced-motion:reduce) {
+      * { animation: none !important; transition: none !important; }
+      .lift.active { translate: none; rotate: none; scale: none; }
+    }
+  `;
+  root.append(style);
+  const group = id => doc.getElementById('Frame 214726' + id);
+  group(2290)?.setAttribute('display', 'none');
+  const portrait = doc.getElementById('IMG_8798 1');
+  [group(2291), portrait, group(2254), group(2256)].forEach((part, i) => {
+    if (part) enter(part, 0, 18, 70 * i);
+  });
+  // Depth is limited to the ornaments. Text and interactive targets stay still.
+  const layers = [
+    [doc.getElementById('Frame_3'), 18],
+    [doc.getElementById('Frame_4'), -12],
+    [doc.getElementById('Vector 2327'), 24],
+    [portrait, -6]
+  ].filter(([node]) => node);
+  const hero = $('.about-canvas');
+  function offset(x, y) {
+    for (const [node, distance] of layers) {
+      node.style.translate = (x * distance) + 'px ' + (y * distance) + 'px';
+    }
+  }
+  for (const [node] of layers) node.style.transition = 'translate .36s ease-out';
+  hero.addEventListener('pointermove', event => {
+    if (reduce.matches || event.pointerType !== 'mouse') return;
+    const rect = hero.getBoundingClientRect();
+    const y = (event.clientY - rect.top) / rect.width;
+    if (y > 1.15) return;
+    offset(2 * (event.clientX - rect.left) / rect.width - 1, (y - .58) * 1.6);
+  });
+  hero.addEventListener('pointerleave', () => offset(0, 0));
+  reduce.addEventListener('change', () => offset(0, 0));
 
-function openVideo(key) {
-  const video = videos[key];
-  videoTitle.textContent = video.title;
-  videoPlayer.src = video.src;
-  videoDialog.showModal();
-  videoPlayer.play().catch(() => {});
+  const cards = [2244,2243,2245,2246,2247].map(group);
+  $$('[data-project]').forEach((button, index) => {
+    const card = cards[index];
+    if (!card) return;
+    card.classList.add('lift');
+    card.style.setProperty('--straighten', [3,-5,3,-5,0][index] + 'deg');
+    const update = () => card.classList.toggle('active', button.matches(':focus-visible') ||
+      (matchMedia('(hover:hover)').matches && button.matches(':hover')));
+    for (const event of ['pointerenter','pointerleave','focus','blur']) button.addEventListener(event, update);
+  });
+  if (!window.IntersectionObserver) return;
+  const reveal = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      reveal.unobserve(entry.target);
+      const index = cards.indexOf(entry.target);
+      enter(entry.target, 0, index < 0 ? 26 : 46, Math.max(index,0) * 65);
+    }
+  });
+  for (const node of [...cards,group(2265),group(2267),group(2271)]) if (node) reveal.observe(node);
+}
+home.addEventListener('load', bindArtwork);
+if (home.contentDocument?.documentElement?.localName === 'svg') bindArtwork();
+
+// Ignore vertical gestures and suppress the click generated at the end of a drag.
+function swipe(surface, step) {
+  let start;
+  let suppress = false;
+  surface.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    suppress = false;
+    start = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    event.target.setPointerCapture(event.pointerId);
+  });
+  surface.addEventListener('pointercancel', () => { start = null; });
+  surface.addEventListener('pointerup', event => {
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    start = null;
+    if (Math.abs(dx) < 30 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+    suppress = true;
+    step(dx < 0 ? 1 : -1);
+  });
+  surface.addEventListener('click', event => {
+    if (suppress && event.detail) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    suppress = false;
+  }, true);
 }
 
-function closeVideo() {
-  videoPlayer.pause();
-  videoPlayer.removeAttribute('src');
-  videoPlayer.load();
-  videoDialog.close();
+let current = 0;
+const label = $('.project-label');
+const retry = $('.retry');
+function readProject() {
+  projectBody.focus({ preventScroll: true });
+  projectBody.scrollIntoView({ behavior: behavior(), block: 'start' });
 }
 
-document.querySelector('.video-close').addEventListener('click', closeVideo);
-videoDialog.addEventListener('click', (event) => { if (event.target === videoDialog) closeVideo(); });
+// Small independent covers avoid decoding all eight long boards on first visit.
+function setupProjects() {
+  projects.forEach((project, index) => {
+    const card = document.createElement('button');
+    card.className = 'cover';
+    card.style.backgroundImage = 'url("assets/covers/' + number(index) + '.png")';
+    card.onclick = () => index === current ? readProject() : selectProject(index);
+    deck.append(card);
+  });
+  selectProject(current);
+}
 
-function honorPageSize() { return 5; }
+let revision = 0;
+async function loadBody(index, direction) {
+  const request = ++revision;
+  const project = projects[index];
+  projectBody.setAttribute('aria-busy','true');
+  bodyArt.hidden = true;
+  retry.hidden = true;
+  bodyArt.alt = [1, 2, 3].includes(index) ? 'KroWork 项目概览' : project.title + ' 项目详情';
+  bodyArt.src = project.image;
+  try {
+    await bodyArt.decode();
+    if (request !== revision) return;
+    bodyArt.hidden = false;
+    enter(bodyArt, direction * 25, 0);
+  } catch {
+    if (request === revision) retry.hidden = false;
+  } finally {
+    if (request === revision) projectBody.removeAttribute('aria-busy');
+  }
+}
+function selectProject(index) {
+  const direction = Math.sign(index - current);
+  current = wrap(index, projects.length);
+  [...deck.children].forEach((card, i) => {
+    const slot = wrap(i - current + 3, projects.length) - 3;
+    const depth = Math.abs(slot);
+    card.style.setProperty('--shift', slot * 36 + '%');
+    card.style.setProperty('--turn', -slot * 4 + 'deg');
+    card.style.setProperty('--size', depth ? .9 - depth * .043 : 1);
+    card.style.zIndex = 9 - depth;
+    card.setAttribute('aria-pressed', String(!slot));
+    card.setAttribute('aria-label', (slot ? '切换到 ' : '查看详情 ') + projects[i].title);
+    card.tabIndex = slot ? -1 : 0;
+  });
+  label.textContent = projects[current].title;
+  const count = document.createElement('small');
+  count.textContent = number(current) + ' / ' + String(projects.length).padStart(2,'0');
+  label.append(count);
+  label.setAttribute('aria-label', '查看' + projects[current].title + '详情');
+  projectBody.setAttribute('aria-label', projects[current].title);
+  enter(label, direction * 18, 0);
+  loadBody(current, direction);
+}
+function stepProject(direction) {
+  const focused = deck.contains(document.activeElement);
+  selectProject(current + direction);
+  if (focused) deck.children[current].focus({ preventScroll: true });
+}
+$('.project-prev').onclick = () => stepProject(-1);
+$('.project-next').onclick = () => stepProject(1);
+label.onclick = $('.read-project').onclick = readProject;
+retry.onclick = () => loadBody(current, 0);
+swipe(deck, stepProject);
+$$('[data-project]').forEach(button => button.onclick = () => {
+  homeOrigin = button;
+  homeScroll = scrollY;
+  returnButton.textContent = '← 返回精选项目';
+  current = Number(button.dataset.project);
+  if (deck.children.length) selectProject(current);
+  showPage('projects');
+  deck.children[current].focus({ preventScroll: true });
+  deck.scrollIntoView({ behavior: 'instant', block: 'center' });
+});
 
-function renderHonors() {
-  const items = honors[currentHonor];
-  const track = document.querySelector('.honor-track');
-  track.innerHTML = '';
-  const visibleCount = Math.min(honorPageSize(), items.length);
-  track.dataset.count = String(visibleCount);
-  track.classList.toggle('is-paginated', items.length > visibleCount);
-  for (let offset = 0; offset < visibleCount; offset += 1) {
-    const index = (honorStart + offset) % items.length;
+const tabs = $$('[data-honor-tab]');
+const track = $('.honor-track');
+let category = 0;
+let firstHonor = 0;
+function renderHonors(direction = 0) {
+  const list = honors[tabs[category].dataset.honorTab];
+  const count = small.matches ? 1 : 3;
+  firstHonor = wrap(firstHonor + direction, list.length);
+  track.replaceChildren();
+  for (let i = 0; i < count; i++) {
+    const position = wrap(firstHonor + i, list.length);
     const card = document.createElement('article');
     card.className = 'honor-card';
-    const textLength = [...items[index]].length;
-    if (textLength > 28) card.classList.add('honor-card--long');
-    else if (textLength >= 21) card.classList.add('honor-card--medium');
-    card.innerHTML = `<span class="honor-card__number">${String(index + 1).padStart(2, '0')}</span><p class="honor-card__text"></p>`;
-    card.querySelector('p').textContent = items[index];
+    card.style.setProperty('--tilt', (count === 1 ? 0 : i % 2 ? 2 : -2) + 'deg');
+    const badge = document.createElement('span');
+    badge.className = 'honor-card__number';
+    badge.textContent = number(position);
+    const caption = document.createElement('p');
+    caption.textContent = list[position];
+    card.append(badge, caption);
     track.append(card);
+    enter(card, direction * 45, direction ? 0 : 14, direction ? 0 : i * 60);
   }
 }
-
-function stepHonors(direction) {
-  const length = honors[currentHonor].length;
-  honorStart = (honorStart + direction + length) % length;
+function switchTab(index) {
+  category = wrap(index, tabs.length);
+  firstHonor = 0;
+  $('.honors-tabs').style.setProperty('--index', category);
+  tabs.forEach((tab, i) => {
+    tab.setAttribute('aria-selected', String(i === category));
+    tab.tabIndex = i === category ? 0 : -1;
+  });
   renderHonors();
 }
+tabs.forEach((tab, index) => tab.onclick = () => switchTab(index));
+$('.honor-prev').onclick = () => renderHonors(-1);
+$('.honor-next').onclick = () => renderHonors(1);
+swipe(track, renderHonors);
+small.addEventListener('change', () => renderHonors());
+switchTab(0);
 
-function startHonorAutoplay() {
-  clearInterval(honorTimer);
-  honorTimer = window.setInterval(() => stepHonors(1), 4200);
-}
-
-document.querySelectorAll('[data-honor-tab]').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    currentHonor = tab.dataset.honorTab;
-    honorStart = 0;
-    document.querySelectorAll('[data-honor-tab]').forEach((item) => {
-      const selected = item === tab;
-      item.classList.toggle('is-selected', selected);
-      item.setAttribute('aria-selected', String(selected));
-    });
-    renderHonors();
-    startHonorAutoplay();
-  });
+document.addEventListener('keydown', event => {
+  if (videoDialog.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key === 'Escape' && homeOrigin) return returnButton.click();
+  const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+  if (!step) return;
+  if (event.target.closest('.honors-tabs')) {
+    switchTab(category + step);
+    tabs[category].focus();
+  } else if (event.target.closest('.honors-carousel')) {
+    renderHonors(step);
+  } else if (page === 'projects') {
+    stepProject(step);
+  } else return;
+  event.preventDefault();
 });
 
-document.querySelector('.honor-prev').addEventListener('click', () => { stepHonors(-1); startHonorAutoplay(); });
-document.querySelector('.honor-next').addEventListener('click', () => { stepHonors(1); startHonorAutoplay(); });
-document.querySelector('.back-to-top').addEventListener('click', () => {
-  window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+const errorMessage = $('.video-error');
+let launcher;
+function openVideo(button) {
+  launcher = button;
+  const video = videos[button.dataset.video];
+  $('#video-title').textContent = video.title;
+  errorMessage.hidden = true;
+  videoPlayer.src = video.src;
+  videoDialog.showModal();
+  videoPlayer.play().catch(() => { /* Native controls remain available. */ });
+}
+function closeVideo() {
+  if (!videoDialog.open || videoDialog.classList.contains('closing')) return;
+  videoPlayer.pause();
+  videoDialog.classList.add('closing');
+  const finish = () => {
+    videoDialog.close();
+    videoDialog.classList.remove('closing');
+    videoPlayer.removeAttribute('src');
+    videoPlayer.load();
+    launcher?.focus({ preventScroll: true });
+  };
+  if (reduce.matches) finish();
+  else setTimeout(finish, 180);
+}
+videoPlayer.addEventListener('error', () => {
+  if (videoDialog.open && videoPlayer.hasAttribute('src')) errorMessage.hidden = false;
 });
-window.addEventListener('resize', renderHonors);
-
-const cursorRing = document.querySelector('.moonshot-cursor');
-const cursorDot = document.querySelector('.moonshot-cursor-dot');
-const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-let cursorX = -100;
-let cursorY = -100;
-let ringX = -100;
-let ringY = -100;
-
-function animateCursor() {
-  ringX += (cursorX - ringX) * 0.18;
-  ringY += (cursorY - ringY) * 0.18;
-  cursorRing.style.transform = `translate3d(${ringX - 18}px, ${ringY - 18}px, 0)`;
-  requestAnimationFrame(animateCursor);
-}
-
-if (finePointer.matches) {
-  window.addEventListener('pointermove', (event) => {
-    cursorX = event.clientX;
-    cursorY = event.clientY;
-    cursorDot.style.transform = `translate3d(${cursorX - 2.5}px, ${cursorY - 2.5}px, 0)`;
-    cursorRing.classList.add('is-visible');
-    cursorDot.classList.add('is-visible');
-  });
-  window.addEventListener('pointerleave', () => {
-    cursorRing.classList.remove('is-visible');
-    cursorDot.classList.remove('is-visible');
-  });
-  requestAnimationFrame(animateCursor);
-}
-
-selectProject(0, false);
-renderHonors();
-startHonorAutoplay();
+$$('[data-video]').forEach(button => button.onclick = () => openVideo(button));
+$('.video-close').onclick = closeVideo;
+videoDialog.addEventListener('click', event => { if (event.target === videoDialog) closeVideo(); });
+videoDialog.addEventListener('cancel', event => { event.preventDefault(); closeVideo(); });
+syncScroll();
