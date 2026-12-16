@@ -43,9 +43,8 @@ nav a:hover,.inline:hover,.foot a:hover,.intro:hover b,.zoom:hover{color:var(--a
 .intro>span:nth-child(2){display:grid;gap:.25em;grid-template-columns:auto 1fr;align-items:baseline;column-gap:.7em}
 .intro b{font-size:1.34em}.intro small{color:var(--muted);font-size:.94em}
 .intro span span{grid-column:1/-1;color:var(--muted);font-size:.96em}
-.face{display:block;width:min(5.7vw,10dvh);border-radius:50%;position:relative;aspect-ratio:1;overflow:hidden;background:#ddd;filter:grayscale(1);transition:filter .4s}
+.face{display:block;width:min(5.7vw,10dvh);border-radius:50%;position:relative;aspect-ratio:1;overflow:hidden;background:#ddd}
 .face img{position:absolute;width:790%;top:-307%;left:-349%}
-.intro:hover .face,.portrait:hover .face{filter:none}
 .home .row{padding-bottom:2.2dvh}
 h2{font-size:clamp(28px,min(3.1vw,5dvh),70px);font-weight:500}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);min-height:0}

@@ -168,8 +168,8 @@ function about(){
   return `<section class="bio">
     <div class="portrait">${face}${star}</div>
     <div class="story"><h1>Hi, I’m Zoe<span>.</span></h1>
-    <p>我是孙金叶，江南大学设计学院视觉设计硕士在读，本科就读于桂林理工大学环境设计专业。</p>
-    <p>我在快手和携程做过产品与视觉设计。从 KroWork 的 AI 工作台到可灵 KlingQ 的视频创作工具，我一直在探索，怎样让复杂的技术更容易上手。</p>
+    <p>我是孙金叶，江南大学设计学院视觉设计硕士在读。在校期间，我持续参与产品体验、服务设计和视觉设计实践，并获得多项专业竞赛奖项。</p>
+    <p>先后在小红书、快手、可灵ai、携程相关团队担任用户体验设计师，积累了AI产品、视觉体验、设计系统和内容视觉等不同方向的项目经验，我一直在探索，怎样让复杂的技术更容易上手。</p>
     <div class="actions">${link('honors','个人荣誉')}<a class="inline" href="#resume">个人简历 ${arrow()}</a></div></div>
   </section>`;
 }
