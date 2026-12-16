@@ -1,32 +1,8 @@
-const $ = selector => document.querySelector(selector);
-const $$ = selector => [...document.querySelectorAll(selector)];
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const small = matchMedia('(max-width: 700px)');
-const pages = $$('.design-page');
-const nav = $('.site-nav');
-const home = $('.about-art');
-const deck = $('.deck');
-const bodyArt = $('#project-art');
-const projectBody = $('.project-body');
-const videoDialog = $('.video-dialog');
-const videoPlayer = $('#video-player');
-
-const projects = [
-  { title: 'KlingQ', image: 'assets/figma/project-01-klingq.png' },
-  { title: 'KroWork · Design System', image: 'assets/figma/project-02-krowork.png' },
-  { title: 'KroWork · 超能套件', image: 'assets/figma/project-03-krowork.png' },
-  { title: 'KroWork · 商业体验', image: 'assets/figma/project-04-krowork.png' },
-  { title: '人生圆舞曲', image: 'assets/figma/project-05-life-waltz.png' },
-  { title: '魔表与图文模板供给', image: 'assets/figma/project-06-magic-watch.png' },
-  { title: '员工卡首页优化', image: 'assets/figma/project-07-employee-card.png' },
-  { title: '内推年报', image: 'assets/figma/project-08-annual-report.png' },
-];
-
 const videos = {
-  life: { title: 'Life Waltz · 人生圆舞曲', src: 'assets/videos/life-waltz.mp4' },
-  trip: { title: 'Annual Report · 携程程里内推', src: 'assets/videos/trip-insider.mp4' },
-  magic: { title: 'Magic Watch Special Effects Design · 魔表特效设计', src: 'assets/videos/magic-watch.mp4' },
-  car: { title: '古车博物馆', src: 'assets/videos/vintage-car.mp4' },
+  life: { title: 'Life Waltz · 人生圆舞曲', src: 'https://yinyesun.github.io/personal-website/assets/videos/life-waltz.mp4' },
+  trip: { title: 'Annual Report · 携程程里内推', src: 'https://yinyesun.github.io/personal-website/assets/videos/trip-insider.mp4' },
+  magic: { title: 'Magic Watch Special Effects Design · 魔表特效设计', src: 'https://yinyesun.github.io/personal-website/assets/videos/magic-watch.mp4' },
+  car: { title: '古车博物馆', src: 'https://yinyesun.github.io/personal-website/assets/videos/vintage-car.mp4' },
 };
 
 const honors = {
@@ -44,360 +20,246 @@ const honors = {
   student: ['2021-2022校全媒体中心校报部部长', '2022-2023学院第二党支部材料负责人', '2023-2024学院第二党支部组织委员'],
 };
 
-const wrap = (index, count) => (index % count + count) % count;
-const number = index => String(index + 1).padStart(2,'0');
-const behavior = () => reduce.matches ? 'instant' : 'smooth';
 
-function enter(element, x = 0, y = 16, delay = 0) {
-  if (reduce.matches || !element?.animate) return;
-  element.getAnimations().filter(a => a.id === 'enter').forEach(a => a.cancel());
-  element.animate([
-    { opacity: .18, translate: x + 'px ' + y + 'px' },
-    { opacity: 1, translate: '0 0' }
-  ], { id: 'enter', duration: 440, delay, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' });
+const projects = [
+  ['KlingQ', 'AI 视频创作客户端',33,29,37,'把定时任务、设备状态和消息队列放进创作流程，让小团队更容易管理多条视频任务。'],
+  ['KroWork', '设计系统',16,6,16,'从颜色、字体和间距到多状态组件，为首页、套件和对话界面建立统一的设计语言。'],
+  ['携程内推年报', 'AIGC · 视觉设计',38,38,46,'用「程推官」串起员工一年的内推故事，把每个人的参与记录变成可以分享的年度标签。'],
+  ['人生圆舞曲', '服务设计',71,64,72,'围绕安宁疗护设计共创工具，让患者与家人通过游戏和对话回顾共同的记忆。'],
+  ['KroWork 套件', 'AI 产品设计',19,17,22,'串联首页推荐、工坊、套件详情和对话，帮助用户从具体案例开始搭建自己的 AI 工具。'],
+  ['KroWork 商业化', '订阅与会员体验',28,23,28,'重新梳理套餐差异、积分用量和充值入口，让用户快速找到适合自己的方案。'],
+  ['快手魔表', '特效与图文模板',61,56,63,'围绕拍摄和图文发布场景，设计可替换内容的特效与模板，降低创作者的制作成本。'],
+  ['携程员工卡', '首页体验优化',54,47,55,'重新安排员工卡的信息层级，让日常使用频率最高的功能更容易找到。']
+];
+const $ = s => document.querySelector(s);
+const main = $('main');
+const root = 'https://yinyesun.github.io/';
+const pad = n => String(n).padStart(2,'0');
+const jpg = n => `${root}page-${pad(n)}.jpg`;
+const arrow = (dir='') => `<svg class="${dir}" aria-hidden="true"><use href="#arrow"/></svg>`;
+const star = `<svg class="burst" aria-hidden="true"><use href="#star"/></svg>`;
+const face = `<span class="face"><img src="${root}personal-website/assets/figma/about-animated.svg" alt=""></span>`;
+const back = (path,text) => `<a class="inline" href="#${path}">${arrow('left')}${text}</a>`;
+const link = (path,text) => `<a class="inline" href="#${path}">${text}${arrow()}</a>`;
+const integer = (n,max) => Number.isInteger(+n) && +n>=0 && +n<max ? +n : 0;
+let route, parent, index, current, total, step, resetZoom;
+function controls(n,count) {
+  return `<div class="controls"><button data-step="-1" aria-label="上一页">${arrow('left')}</button>
+    <span aria-live="polite">${pad(n+1)} <i>/</i> ${pad(count)}</span>
+    <button data-step="1" aria-label="下一页">${arrow()}</button></div>`;
 }
-
-// Keep the three artboards at the same scale and move the navigation independently.
-let page = 'about';
-let homeOrigin = null;
-let homeScroll = 0;
-function showPage(name) {
-  const direction = pages.findIndex(p => p.dataset.page === name) - pages.findIndex(p => p.dataset.page === page);
-  if (name === 'projects' && !deck.children.length) setupProjects();
-  page = name;
-  for (const section of pages) {
-    const active = section.dataset.page === page;
-    section.classList.toggle('is-active', active);
-    if (active && direction) enter(section, Math.sign(direction) * 34, 0);
+function picture(i){
+  return `<span class="visual art${i}"><span class="canvas"><span class="crop"><img draggable="false" decoding="async" src="${jpg(projects[i][2])}" alt=""></span></span></span>`;
+}
+function card(i,source){
+  const [title,tag]=projects[i];
+  return `<a class="card" href="#project/${i}/${source}" style="--order:${i%4}">
+    ${picture(i)}<span class="hover">${arrow('ne')}</span>
+    <span class="caption"><strong>${title}</strong><small>${tag}</small>${arrow('ne')}</span>
+  </a>`;
+}
+function home(n){
+  parent='';
+  step=delta=>replace('home/'+(n+delta+3)%3);
+  return `<section class="home">
+    <div class="hero">
+      <h1>Jinye <span>Sun<svg aria-hidden="true" class="stroke" viewBox="0 0 300 37"><path pathLength="1" d="M6 30 Q123 -4 289 12 Q205 10 104 30"/></svg>${star}</span></h1>
+      <a class="intro" href="#about">${face}<span><b>孙金叶</b><small>Product Designer</small><span>专注于 AI 产品与用户体验设计</span></span>${arrow('ne')}</a>
+    </div>
+    <div class="row"><h2>Selected Work<sup>03</sup></h2>${link('work','全部作品')}</div>
+    <div class="cards" data-active="${n}">${[0,1,2].map(i=>card(i,'home')).join('')}</div>
+    <div class="foot"><span>© ${new Date().getFullYear()} Jinye Sun</span><a href="#films"><i class="play"></i> Video Works ${arrow('ne')}</a>${controls(n,3)}</div>
+  </section>`;
+}
+function archive(n){
+  parent='home';
+  step=()=>replace('work/'+(1-n));
+  return `<section class="archive">
+    <div class="row"><h1>All Work<sup>08</sup></h1>${controls(n,2)}</div>
+    <div class="cards">${Array.from({length:4},(_,k)=>card(n*4+k,'work')).join('')}</div>
+  </section>`;
+}
+function project(i,from){
+  const [title,tag,,start,end,desc]=projects[i];
+  parent=from==='home'&&i<3?'home/'+i:'work/'+Math.floor(i/4);
+  return `<section class="project">
+    ${back(parent,parent.startsWith('home')?'首页':'全部作品')}
+    <div class="spread">${picture(i)}
+      <div class="copy"><small>${pad(i+1)}　/　${tag}</small><h1>${title}</h1><p>${desc}</p>
+        <a class="pill" href="#slide/${i}/0/${from}">查看设计稿 <span>${end-start+1} 页</span>${arrow()}</a>
+      </div>
+    </div>
+    <div class="row">${link('work','全部作品')}${link('project/'+(i+1)%projects.length+'/work','下个项目')}</div>
+  </section>`;
+}
+function slides(i,n,from){
+  const [title,,,start,end]=projects[i];
+  parent=`project/${i}/${from}`;
+  total=end-start+1;
+  step=delta=>replace(`slide/${i}/${(n+delta+total)%total}/${from}`);
+  return `<section class="slides">
+    <div class="row">${back(parent,title)}<button class="zoom">放大 ＋</button></div>
+    <div class="stage" role="button" tabindex="0" aria-label="点击放大或还原，放大后可拖动">
+      <img src="${jpg(start+n)}" alt="${title} 第 ${n+1} 页" draggable="false">
+    </div>
+    ${controls(n,total)}
+  </section>`;
+}
+function initZoom(){
+  const box=$('.stage'),img=box.querySelector('img'),btn=$('.zoom');
+  btn.disabled=!img.naturalWidth;
+  img.onload=()=>{btn.disabled=false};
+  let scale=1,x=0,y=0,start,moved=false;
+  function paint(){
+    const ratio=img.naturalWidth/img.naturalHeight||1;
+    const w=Math.min(box.clientWidth,box.clientHeight*ratio)*scale;
+    const bound=(v,size)=>Math.sign(v)*Math.min(Math.abs(v),Math.max(0,size/2));
+    x=bound(x,w-box.clientWidth);y=bound(y,w/ratio-box.clientHeight);
+    img.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
   }
-  [...nav.children].forEach((button, index) => {
-    if (button.dataset.go === page) {
-      button.setAttribute('aria-current', 'page');
-      nav.style.setProperty('--index', index);
-    } else button.removeAttribute('aria-current');
-  });
-  window.scrollTo({ top: 0, behavior: direction ? 'instant' : behavior() });
-  syncScroll();
-}
-
-const returnButton = $('.return-control');
-const progress = $('.progress');
-function syncScroll() {
-  const max = document.documentElement.scrollHeight - innerHeight;
-  const fraction = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
-  progress.style.transform = 'scaleX(' + fraction + ')';
-  returnButton.hidden = page === 'about' || (!homeOrigin && scrollY < Math.min(340, innerWidth * .5));
-}
-window.addEventListener('scroll', syncScroll, { passive: true });
-window.addEventListener('resize', syncScroll);
-returnButton.onclick = () => {
-  if (homeOrigin) {
-    const target = homeOrigin;
-    homeOrigin = null;
-    showPage('about');
-    window.scrollTo({ top: homeScroll, behavior: 'instant' });
-    target.focus({ preventScroll: true });
-  } else window.scrollTo({ top: 0, behavior: behavior() });
-};
-$('.welcome').onclick = () => window.scrollTo({ top: nav.parentElement.clientWidth * 1.14, behavior: behavior() });
-$('.back-to-top').onclick = () => window.scrollTo({ top: 0, behavior: behavior() });
-$$('[data-go]').forEach(button => button.onclick = () => {
-  homeOrigin = null;
-  returnButton.textContent = '↑ 回到顶部';
-  showPage(button.dataset.go);
-});
-
-// Use the existing Figma groups, so the lettering and surface lift together.
-async function bindArtwork() {
-  // Keep the normal image visible until the interactive version is ready.
-  const source = home.querySelector('img');
-  const response = await fetch(source.src);
-  if (!response.ok) return;
-  const artwork = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
-  if (artwork.documentElement.localName !== 'svg') return;
-  const root = document.importNode(artwork.documentElement, true);
-  // The export needs only shapes, embedded images and CSS.
-  root.querySelectorAll('script, iframe, object, embed').forEach(node => node.remove());
-  for (const node of root.querySelectorAll('*')) {
-    for (const attr of [...node.attributes]) {
-      if (/^on/i.test(attr.name)) node.removeAttribute(attr.name);
-    }
+  function toggle(e){
+    if(!img.naturalWidth)return;
+    const rect=box.getBoundingClientRect();
+    scale=scale===1?Math.min(7,Math.max(rect.width<600?3.6:2.25,rect.width/rect.height*img.naturalHeight/img.naturalWidth)):1;
+    x=e?.detail?(rect.left+rect.width/2-e.clientX)*(scale-1):0;
+    y=e?.detail?(rect.top+rect.height/2-e.clientY)*(scale-1):scale>1?Number.MAX_SAFE_INTEGER:0;
+    btn.textContent=scale>1?'还原 −':'放大 ＋';
+    box.classList.toggle('large',scale>1);
+    paint();
   }
-  const doc = home.attachShadow({ mode: 'open' });
-  doc.append(root);
-  root.setAttribute('width', '100%');
-  root.setAttribute('height', '100%');
-  const style = document.createElementNS(root.namespaceURI, 'style');
-  style.textContent = `
-    .lift { transition: translate .36s cubic-bezier(.2,.8,.2,1), scale .36s, rotate .36s; }
-    .lift.active { translate: 0 -22px; scale: 1.035; rotate: var(--straighten); animation-play-state: paused !important; }
-    @media(prefers-reduced-motion:reduce) {
-      * { animation: none !important; transition: none !important; }
-      .lift.active { translate: none; rotate: none; scale: none; }
-    }
-  `;
-  root.append(style);
-  root.style.display = 'block';
-  const group = id => doc.getElementById('Frame 214726' + id);
-  group(2290)?.setAttribute('display', 'none');
-  const portrait = doc.getElementById('IMG_8798 1');
-  [group(2291), portrait, group(2254), group(2256)].forEach((part, i) => {
-    if (part) enter(part, 0, 18, 70 * i);
-  });
-  // Depth is limited to the ornaments. Text and interactive targets stay still.
-  const layers = [
-    [doc.getElementById('Frame_3'), 18],
-    [doc.getElementById('Frame_4'), -12],
-    [doc.getElementById('Vector 2327'), 24],
-    [portrait, -6]
-  ].filter(([node]) => node);
-  const hero = $('.about-canvas');
-  function offset(x, y) {
-    for (const [node, distance] of layers) {
-      node.style.translate = (x * distance) + 'px ' + (y * distance) + 'px';
-    }
-  }
-  for (const [node] of layers) node.style.transition = 'translate .36s ease-out';
-  hero.addEventListener('pointermove', event => {
-    if (reduce.matches || event.pointerType !== 'mouse') return;
-    const rect = hero.getBoundingClientRect();
-    const y = (event.clientY - rect.top) / rect.width;
-    if (y > 1.15) return;
-    offset(2 * (event.clientX - rect.left) / rect.width - 1, (y - .58) * 1.6);
-  });
-  hero.addEventListener('pointerleave', () => offset(0, 0));
-  reduce.addEventListener('change', () => offset(0, 0));
-
-  const cards = [2244,2243,2245,2246,2247].map(group);
-  $$('[data-project]').forEach((button, index) => {
-    const card = cards[index];
-    if (!card) return;
-    card.classList.add('lift');
-    card.style.setProperty('--straighten', [3,-5,3,-5,0][index] + 'deg');
-    const update = () => card.classList.toggle('active', button.matches(':focus-visible') ||
-      (matchMedia('(hover:hover)').matches && button.matches(':hover')));
-    for (const event of ['pointerenter','pointerleave','focus','blur']) button.addEventListener(event, update);
-  });
-  if (!window.IntersectionObserver) return;
-  const reveal = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      reveal.unobserve(entry.target);
-      const index = cards.indexOf(entry.target);
-      enter(entry.target, 0, index < 0 ? 26 : 46, Math.max(index,0) * 65);
-    }
-  });
-  for (const node of [...cards,group(2265),group(2267),group(2271)]) if (node) reveal.observe(node);
-}
-bindArtwork().catch(() => { /* Keep the static image when fetch is unavailable. */ });
-
-// Ignore vertical gestures and suppress the click generated at the end of a drag.
-function swipe(surface, step) {
-  let start;
-  let suppress = false;
-  surface.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    suppress = false;
-    start = { x: event.clientX, y: event.clientY, id: event.pointerId };
-    event.target.setPointerCapture(event.pointerId);
-  });
-  surface.addEventListener('pointercancel', () => { start = null; });
-  surface.addEventListener('pointerup', event => {
-    if (!start || start.id !== event.pointerId) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    start = null;
-    if (Math.abs(dx) < 30 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-    suppress = true;
-    step(dx < 0 ? 1 : -1);
-  });
-  surface.addEventListener('click', event => {
-    if (suppress && event.detail) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-    suppress = false;
-  }, true);
-}
-
-let current = 0;
-const label = $('.project-label');
-const retry = $('.retry');
-function readProject() {
-  projectBody.focus({ preventScroll: true });
-  projectBody.scrollIntoView({ behavior: behavior(), block: 'start' });
-}
-
-// Small independent covers avoid decoding all eight long boards on first visit.
-function setupProjects() {
-  projects.forEach((project, index) => {
-    const card = document.createElement('button');
-    card.className = 'cover';
-    card.style.backgroundImage = 'url("assets/covers/' + number(index) + '.png")';
-    card.onclick = () => index === current ? readProject() : selectProject(index);
-    deck.append(card);
-  });
-  selectProject(current);
-}
-
-let revision = 0;
-async function loadBody(index, direction) {
-  const request = ++revision;
-  const project = projects[index];
-  projectBody.setAttribute('aria-busy','true');
-  bodyArt.hidden = true;
-  const extraColumns = $$('.project-column[aria-hidden] img');
-  extraColumns.forEach(image => { image.hidden = true; });
-  retry.hidden = true;
-  bodyArt.alt = [1, 2, 3].includes(index) ? 'KroWork 项目概览' : project.title + ' 项目详情';
-  bodyArt.src = project.image;
-  try {
-    await bodyArt.decode();
-    if (request !== revision) return;
-    extraColumns.forEach(image => {
-      image.src = project.image;
-      image.hidden = false;
-      if (small.matches) enter(image, direction * 25, 0);
-    });
-    bodyArt.hidden = false;
-    enter(bodyArt, direction * 25, 0);
-  } catch {
-    if (request === revision) retry.hidden = false;
-  } finally {
-    if (request === revision) projectBody.removeAttribute('aria-busy');
-  }
-}
-function selectProject(index) {
-  const direction = Math.sign(index - current);
-  current = wrap(index, projects.length);
-  [...deck.children].forEach((card, i) => {
-    const slot = wrap(i - current + 3, projects.length) - 3;
-    const depth = Math.abs(slot);
-    card.style.setProperty('--shift', slot * (slot < 0 ? 44 : 33) + '%');
-    card.style.setProperty('--turn', -slot * 4 + 'deg');
-    card.style.setProperty('--size', depth ? .9 - depth * .043 : 1);
-    card.style.zIndex = 9 - depth;
-    card.setAttribute('aria-pressed', String(!slot));
-    card.setAttribute('aria-label', (slot ? '切换到 ' : '查看详情 ') + projects[i].title);
-    card.tabIndex = slot ? -1 : 0;
-  });
-  label.textContent = projects[current].title;
-  const count = document.createElement('small');
-  count.textContent = number(current) + ' / ' + String(projects.length).padStart(2,'0');
-  label.append(count);
-  label.setAttribute('aria-label', '查看' + projects[current].title + '详情');
-  projectBody.setAttribute('aria-label', projects[current].title);
-  enter(label, direction * 18, 0);
-  loadBody(current, direction);
-}
-function stepProject(direction) {
-  const focused = deck.contains(document.activeElement);
-  selectProject(current + direction);
-  if (focused) deck.children[current].focus({ preventScroll: true });
-}
-$('.project-prev').onclick = () => stepProject(-1);
-$('.project-next').onclick = () => stepProject(1);
-label.onclick = $('.read-project').onclick = readProject;
-retry.onclick = () => loadBody(current, 0);
-swipe(deck, stepProject);
-$$('[data-project]').forEach(button => button.onclick = () => {
-  homeOrigin = button;
-  homeScroll = scrollY;
-  returnButton.textContent = '← 返回精选项目';
-  current = Number(button.dataset.project);
-  if (deck.children.length) selectProject(current);
-  showPage('projects');
-  deck.children[current].focus({ preventScroll: true });
-  deck.scrollIntoView({ behavior: 'instant', block: 'center' });
-});
-
-const tabs = $$('[data-honor-tab]');
-const track = $('.honor-track');
-let category = 0;
-let firstHonor = 0;
-function renderHonors(direction = 0) {
-  const list = honors[tabs[category].dataset.honorTab];
-  const count = small.matches ? 1 : 3;
-  firstHonor = wrap(firstHonor + direction, list.length);
-  track.replaceChildren();
-  for (let i = 0; i < count; i++) {
-    const position = wrap(firstHonor + i, list.length);
-    const card = document.createElement('article');
-    card.className = 'honor-card';
-    card.style.setProperty('--tilt', (count === 1 ? 0 : i % 2 ? 2 : -2) + 'deg');
-    const badge = document.createElement('span');
-    badge.className = 'honor-card__number';
-    badge.textContent = number(position);
-    const caption = document.createElement('p');
-    caption.textContent = list[position];
-    card.append(badge, caption);
-    track.append(card);
-    enter(card, direction * 45, direction ? 0 : 14, direction ? 0 : i * 60);
-  }
-}
-function switchTab(index) {
-  category = wrap(index, tabs.length);
-  firstHonor = 0;
-  $('.honors-tabs').style.setProperty('--index', category);
-  tabs.forEach((tab, i) => {
-    tab.setAttribute('aria-selected', String(i === category));
-    tab.tabIndex = i === category ? 0 : -1;
-  });
-  renderHonors();
-}
-tabs.forEach((tab, index) => tab.onclick = () => switchTab(index));
-$('.honor-prev').onclick = () => renderHonors(-1);
-$('.honor-next').onclick = () => renderHonors(1);
-swipe(track, renderHonors);
-small.addEventListener('change', () => renderHonors());
-switchTab(0);
-
-document.addEventListener('keydown', event => {
-  if (videoDialog.open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (event.key === 'Escape' && homeOrigin) return returnButton.click();
-  const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
-  if (!step) return;
-  if (event.target.closest('.honors-tabs')) {
-    switchTab(category + step);
-    tabs[category].focus();
-  } else if (event.target.closest('.honors-carousel')) {
-    renderHonors(step);
-  } else if (page === 'projects') {
-    stepProject(step);
-  } else return;
-  event.preventDefault();
-});
-
-const errorMessage = $('.video-error');
-let launcher;
-function openVideo(button) {
-  launcher = button;
-  const video = videos[button.dataset.video];
-  $('#video-title').textContent = video.title;
-  errorMessage.hidden = true;
-  videoPlayer.src = video.src;
-  videoDialog.showModal();
-  videoPlayer.play().catch(() => { /* Native controls remain available. */ });
-}
-function closeVideo() {
-  if (!videoDialog.open || videoDialog.classList.contains('closing')) return;
-  videoPlayer.pause();
-  videoDialog.classList.add('closing');
-  const finish = () => {
-    videoDialog.close();
-    videoDialog.classList.remove('closing');
-    videoPlayer.removeAttribute('src');
-    videoPlayer.load();
-    launcher?.focus({ preventScroll: true });
+  resetZoom=()=>{if(scale>1){toggle();return true}};
+  btn.onclick=()=>toggle();
+  box.onclick=e=>{if(!moved)toggle(e)};
+  box.onkeydown=e=>{if(['Enter',' '].includes(e.key))toggle()};
+  box.onpointerdown=e=>{
+    moved=false;
+    if(scale===1)return;
+    box.setPointerCapture(e.pointerId);
+    start=[e.clientX,e.clientY,x,y];
   };
-  if (reduce.matches) finish();
-  else setTimeout(finish, 180);
+  box.onpointermove=e=>{
+    if(!start)return;
+    const dx=e.clientX-start[0],dy=e.clientY-start[1];
+    if(Math.abs(dx)+Math.abs(dy)>4)moved=true;
+    if(!moved)return;
+    box.classList.add('drag');
+    x=start[2]+dx;y=start[3]+dy;paint();
+  };
+  box.onlostpointercapture=()=>{start=null;box.classList.remove('drag')};
+  img.onerror=()=>{btn.disabled=true;box.innerHTML='<button class="retry">图片加载失败，点击重试</button>';box.onclick=()=>render()};
+  if(img.complete&&!img.naturalWidth)img.onerror();
 }
-videoPlayer.addEventListener('error', () => {
-  if (videoDialog.open && videoPlayer.hasAttribute('src')) errorMessage.hidden = false;
+
+
+const films=Object.values(videos);
+const titles=['人生圆舞曲','携程程里内推','快手魔表特效','古车博物馆'];
+function cinema(n){
+  parent='home';step=delta=>replace('films/'+(n+delta+4)%4);
+  return `<section class="cinema">
+    <div class="row"><h1>Films<sup>04</sup></h1>${controls(n,4)}</div>
+    <div class="screen">
+      <video controls playsinline preload="metadata" aria-label="${titles[n]}" src="${films[n].src}#t=0.1"></video>
+      <div class="playlist">${titles.map((name,i)=>`<button data-film="${i}" aria-pressed="${i===n}"><small>${pad(i+1)}</small>${name}<i class="play"></i></button>`).join('')}</div>
+    </div>
+  </section>`;
+}
+function about(){
+  parent='home';
+  return `<section class="bio">
+    <div class="portrait">${face}${star}</div>
+    <div class="story"><h1>Hi, I’m Zoe<span>.</span></h1>
+    <p>我是孙金叶，江南大学设计学院视觉设计硕士在读，本科就读于桂林理工大学环境设计专业。</p>
+    <p>我在快手和携程做过产品与视觉设计。从 KroWork 的 AI 工作台到可灵 KlingQ 的视频创作工具，我一直在探索，怎样让复杂的技术更容易上手。</p>
+    <div class="actions">${link('honors','个人荣誉')}<a class="inline" href="#resume">个人简历 ${arrow()}</a></div></div>
+  </section>`;
+}
+function awards(i,n){
+  const items=Object.values(honors)[i],count=Math.ceil(items.length/3);
+  parent='about';
+  step=delta=>replace(`honors/${i}/${(n+delta+count)%count}`);
+  return `<section class="awards">${back(parent,'关于我')}
+    <div class="row"><h1>Honors</h1>${count>1?controls(n,count):''}</div>
+    <div class="tabs">${['竞赛奖项','学校荣誉','学生工作'].map((t,k)=>`<a href="#honors/${k}" aria-current="${k===i}">${t}</a>`).join('')}</div>
+    <div class="entries">${items.slice(n*3,n*3+3).map((item,k)=>`<div><small>${pad(n*3+k+1)}</small>${item}</div>`).join('')}</div>
+  </section>`;
+}
+const email='3106028553@qq.com';
+function contact(){
+  parent='home';
+  return `<section class="reach"><h1>Let’s talk${star}</h1>
+    <a class="inline" href="mailto:${email}">${email} ${arrow('ne')}</a>
+    <div class="actions"><button class="pill" data-copy="${email}">复制邮箱</button><button class="inline" data-copy="13142888626Sjy">复制微信号 ${arrow()}</button></div>
+    <div role="status"></div>
+  </section>`;
+}
+function replace(path){
+  history.replaceState(null,'','#'+path);
+  render(true);
+}
+function render(paging=false){
+  const lastButton=paging===true?document.activeElement?.dataset.step:null;
+  document.body.classList.toggle('paging',paging===true);
+  let [path,a,b,c]=location.hash.slice(1).split('/');
+  route=path||'home';
+  index=integer(a,8);
+  step=resetZoom=null;
+  let active=route,html;
+  switch(route){
+    case 'work':html=archive(integer(a,2));break;
+    case 'project':active='work';html=project(index,b==='home'?'home':'work');break;
+    case 'slide':
+      active='work';
+      current=integer(b,projects[index][4]-projects[index][3]+1);
+      html=slides(index,current,c==='home'?'home':'work');break;
+    case 'films':html=cinema(integer(a,4));break;
+    case 'about':html=about();break;
+    case 'resume':
+      active='about';parent='about';
+      html=`<section class="slides resume"><div class="row">${back(parent,'关于我')}<button class="zoom">放大 ＋</button></div><div class="stage" role="button" tabindex="0" aria-label="放大或还原简历"><img draggable="false" src="${jpg(4)}" alt="孙金叶简历"></div></section>`;break;
+    case 'honors':
+      active='about';index=integer(a,3);
+      html=awards(index,integer(b,index===2?1:3));break;
+    case 'contact':html=contact();break;
+    default:active=route='home';html=home(integer(a,3));
+  }
+  document.body.dataset.route=route;
+  document.body.classList.toggle('dark',['films','slide','resume'].includes(route));
+  $('meta[name="theme-color"]').content=document.body.classList.contains('dark')?'#111111':'#fafaf9';
+  document.querySelectorAll('header a').forEach(el=>el.setAttribute('aria-current',el.hash==='#'+active?'page':'false'));
+  main.innerHTML=html;
+  const focusTarget=lastButton && main.querySelector(`[data-step="${lastButton}"]`);
+  (focusTarget||main).focus({preventScroll:true});
+  if($('.stage'))initZoom();
+  if(route==='films'){
+    $('video').onerror=()=>{const fallback=document.createElement('a');fallback.href=films[integer(a,4)].src;fallback.innerText='打开原视频 ↗';$('video').replaceWith(fallback)};
+  }
+  document.title=($('main h1')?.firstChild.textContent || $('main .inline').textContent)+' — ZOE';
+  if(route==='home')document.title='Jinye Sun — ZOE';
+  if(route==='resume')document.title='个人简历 — ZOE';
+}
+main.addEventListener('click',async e=>{
+  const el=e.target.closest('button');
+  if(!el)return;
+  if(el.dataset.step)step?.(+el.dataset.step);
+  if(el.dataset.film){
+    const path='films/'+el.dataset.film;
+    if(location.hash!=='#'+path)replace(path);
+    const video=$('video');
+    if(video)video.paused?video.play().catch(()=>{}):video.pause();
+  }
+  if(el.dataset.copy){
+    const status=$('[role=status]');
+    try{await navigator.clipboard.writeText(el.dataset.copy);status.textContent='已复制 '+el.dataset.copy}
+    catch{status.textContent='请手动复制 '+el.dataset.copy}
+  }
 });
-$$('[data-video]').forEach(button => button.onclick = () => openVideo(button));
-$('.video-close').onclick = closeVideo;
-videoDialog.addEventListener('click', event => { if (event.target === videoDialog) closeVideo(); });
-videoDialog.addEventListener('cancel', event => { event.preventDefault(); closeVideo(); });
-syncScroll();
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='VIDEO'||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.key==='Escape'&&parent&&!resetZoom?.())location.hash=parent;
+  if(route==='home'&&!$('.foot .controls').offsetWidth)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft')step?.(e.key==='ArrowRight'?1:-1);
+});
+addEventListener('hashchange',render);
+addEventListener('resize',()=>resetZoom?.());
+render();
+
