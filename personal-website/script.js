@@ -108,24 +108,26 @@ $$('[data-go]').forEach(button => button.onclick = () => {
 });
 
 // Use the existing Figma groups, so the lettering and surface lift together.
-let boundDocument;
-function bindArtwork() {
-  const doc = home.contentDocument;
-  if (!doc?.documentElement || doc.documentElement.localName !== 'svg') {
-    // Local file previews can disallow access to the embedded SVG document.
-    const fallback = home.querySelector('img');
-    if (fallback) {
-      fallback.classList.add('about-art');
-      home.replaceWith(fallback);
+async function bindArtwork() {
+  // Keep the normal image visible until the interactive version is ready.
+  const source = home.querySelector('img');
+  const response = await fetch(source.src);
+  if (!response.ok) return;
+  const artwork = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
+  if (artwork.documentElement.localName !== 'svg') return;
+  const root = document.importNode(artwork.documentElement, true);
+  // The export needs only shapes, embedded images and CSS.
+  root.querySelectorAll('script, iframe, object, embed').forEach(node => node.remove());
+  for (const node of root.querySelectorAll('*')) {
+    for (const attr of [...node.attributes]) {
+      if (/^on/i.test(attr.name)) node.removeAttribute(attr.name);
     }
-    return;
   }
-  if (boundDocument === doc) return;
-  boundDocument = doc;
-  const root = doc.documentElement;
+  const doc = home.attachShadow({ mode: 'open' });
+  doc.append(root);
   root.setAttribute('width', '100%');
   root.setAttribute('height', '100%');
-  const style = doc.createElementNS(root.namespaceURI, 'style');
+  const style = document.createElementNS(root.namespaceURI, 'style');
   style.textContent = `
     .lift { transition: translate .36s cubic-bezier(.2,.8,.2,1), scale .36s, rotate .36s; }
     .lift.active { translate: 0 -22px; scale: 1.035; rotate: var(--straighten); animation-play-state: paused !important; }
@@ -135,6 +137,7 @@ function bindArtwork() {
     }
   `;
   root.append(style);
+  root.style.display = 'block';
   const group = id => doc.getElementById('Frame 214726' + id);
   group(2290)?.setAttribute('display', 'none');
   const portrait = doc.getElementById('IMG_8798 1');
@@ -186,8 +189,7 @@ function bindArtwork() {
   });
   for (const node of [...cards,group(2265),group(2267),group(2271)]) if (node) reveal.observe(node);
 }
-home.addEventListener('load', bindArtwork);
-if (home.contentDocument?.documentElement?.localName === 'svg') bindArtwork();
+bindArtwork().catch(() => { /* Keep the static image when fetch is unavailable. */ });
 
 // Ignore vertical gestures and suppress the click generated at the end of a drag.
 function swipe(surface, step) {
@@ -244,12 +246,19 @@ async function loadBody(index, direction) {
   const project = projects[index];
   projectBody.setAttribute('aria-busy','true');
   bodyArt.hidden = true;
+  const extraColumns = $$('.project-column[aria-hidden] img');
+  extraColumns.forEach(image => { image.hidden = true; });
   retry.hidden = true;
   bodyArt.alt = [1, 2, 3].includes(index) ? 'KroWork 项目概览' : project.title + ' 项目详情';
   bodyArt.src = project.image;
   try {
     await bodyArt.decode();
     if (request !== revision) return;
+    extraColumns.forEach(image => {
+      image.src = project.image;
+      image.hidden = false;
+      if (small.matches) enter(image, direction * 25, 0);
+    });
     bodyArt.hidden = false;
     enter(bodyArt, direction * 25, 0);
   } catch {
@@ -264,7 +273,7 @@ function selectProject(index) {
   [...deck.children].forEach((card, i) => {
     const slot = wrap(i - current + 3, projects.length) - 3;
     const depth = Math.abs(slot);
-    card.style.setProperty('--shift', slot * 36 + '%');
+    card.style.setProperty('--shift', slot * (slot < 0 ? 44 : 33) + '%');
     card.style.setProperty('--turn', -slot * 4 + 'deg');
     card.style.setProperty('--size', depth ? .9 - depth * .043 : 1);
     card.style.zIndex = 9 - depth;

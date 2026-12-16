@@ -137,6 +137,7 @@ button:active, a:active { scale: .95; }
 .project-label small { display: block; font-size: .64em; letter-spacing: .15em; margin-top: .2em; }
 .read-project { top: 51.8%; }
 .project-body { position: absolute; inset: 54.5% 0 0; overflow: hidden; background: #8faaca; outline: none; }
+.secondary, .continuation { display: none; }
 .project-body img { position: absolute; bottom: 0; }
 .project-body:focus-visible { outline: none; box-shadow: none; }
 .project-body[aria-busy=true]::after {
@@ -211,9 +212,25 @@ html:has(.video-dialog[open]) { overflow: hidden; }
   .honors-carousel { top: 66%; }
   .honor-prev { left: 1%; }
   .honor-next { right: 1%; }
+  /* The two columns come from the original 1280px desktop board. */
+  .projects-canvas { height: 94.44cqw; position: static; }
+  .projects-canvas > .design-image { position: absolute; inset: 0 0 auto; }
+  .projects-canvas .deck { top: 28.33cqw; height: 33.27cqw; }
+  .projects-canvas .project-bar { top: 70.47cqw; }
+  .projects-canvas .read-project { top: 89.75cqw; }
+  .design-page[data-page="projects"] { position: relative; padding-bottom: 356cqw; background: #89a4c5; }
+  .projects-canvas > .design-image { clip-path: inset(0 0 45.5%); }
+  .project-body { inset: 94.4cqw 0 0; padding: 3cqw 0 10cqw; display: grid; justify-items: center;
+    align-content: start; gap: 5cqw; background: linear-gradient(#8faaca,#c6daf1 46%,#83a2c8); }
+  .project-column { width: 92cqw; height: 94.6cqw; position: relative; overflow: hidden; border-radius: 10cqw; }
+  .project-column img { width: 301.18%; bottom: auto; top: -282.84%; left: -24%; }
+  .project-column.continuation { display: block; }
+  .continuation img { top: -390.62%; }
+  .project-column.secondary { display: block; width: 92cqw; height: 141.2cqw; border-radius: 8cqw; }
+  .secondary img { width: 216.22%; left: -98.99%; top: -136.28%; }
   .project-label { width: 65%; padding: 0; }
   .project-label small { font-size: 10px; }
-  .project-bar { height: max(4%,42px); }
+  .project-bar { height: max(6.85cqw,42px); }
   .video-dialog { border-radius: 18px; }
   .video-dialog__panel { padding: 14px; }
   .video-close { top: 6px; right: 8px; }

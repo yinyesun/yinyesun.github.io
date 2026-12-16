@@ -17,9 +17,9 @@
       <div class="progress" aria-hidden="true"></div>
       <section class="design-page is-active" data-page="about" aria-label="About Me">
         <div class="canvas about-canvas">
-          <object width="1280" height="5360" class="about-art" data="assets/figma/about-animated.svg" type="image/svg+xml" tabindex="-1" aria-label="孙金叶 ZOE，AI 产品、用户体验与视觉设计">
+          <div class="about-art" role="img" aria-label="孙金叶 ZOE，AI 产品、用户体验与视觉设计">
             <img class="design-image" src="assets/figma/about-animated.svg" alt="ZOE 个人网站 About Me 页面" />
-          </object>
+          </div>
           <button class="hotspot welcome" aria-label="向下了解我"></button>
           <button class="hotspot all-projects" data-go="projects" aria-label="查看全部项目"></button>
 
@@ -60,7 +60,9 @@
           </div>
           <button class="hotspot read-project" aria-label="查看当前项目详情"></button>
           <div class="project-body" tabindex="-1">
-            <img class="design-image" id="project-art" alt="" />
+            <div class="project-column"><img class="design-image" id="project-art" alt="" /></div>
+            <div class="project-column continuation" aria-hidden="true"><img class="design-image" alt="" /></div>
+            <div class="project-column secondary" aria-hidden="true"><img class="design-image" alt="" /></div>
             <button class="retry" hidden>重新加载项目</button>
           </div>
         </div>
